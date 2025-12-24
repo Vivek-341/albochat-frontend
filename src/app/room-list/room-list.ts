@@ -13,12 +13,16 @@ import { AuthService } from '../services/auth';
 })
 export class RoomList implements OnInit {
   @Output() roomSelected = new EventEmitter<string>();
+  @Output() createRoomClicked = new EventEmitter<void>();
+  @Output() joinPrivateRoomClicked = new EventEmitter<void>();
 
-  rooms: Room[] = [];
+  publicRooms: Room[] = [];
+  userRooms: Room[] = [];
   selectedRoomId: string | null = null;
   isLoading = true;
   errorMessage = '';
   currentUserId: string = '';
+  showPublicRooms = true;
 
   constructor(
     private roomService: RoomService,
@@ -34,20 +38,26 @@ export class RoomList implements OnInit {
 
   loadRooms(): void {
     this.isLoading = true;
-    this.roomService.getUserRooms().subscribe({
-      next: (rooms) => {
-        this.rooms = rooms;
-        this.isLoading = false;
 
-        if (rooms.length > 0 && !this.selectedRoomId) {
-          this.selectRoom(rooms[0]._id);
-        }
-      },
-      error: (error) => {
-        console.error('Error loading rooms:', error);
-        this.errorMessage = 'Failed to load rooms';
-        this.isLoading = false;
+    // Load both public and user rooms
+    Promise.all([
+      this.roomService.getPublicRooms().toPromise(),
+      this.roomService.getUserRooms().toPromise()
+    ]).then(([publicRooms, userRooms]) => {
+      this.publicRooms = publicRooms || [];
+      this.userRooms = userRooms || [];
+      this.isLoading = false;
+
+      // Auto-select first available room
+      if (this.publicRooms.length > 0 && !this.selectedRoomId) {
+        this.selectRoom(this.publicRooms[0]._id);
+      } else if (this.userRooms.length > 0 && !this.selectedRoomId) {
+        this.selectRoom(this.userRooms[0]._id);
       }
+    }).catch(error => {
+      console.error('Error loading rooms:', error);
+      this.errorMessage = 'Failed to load rooms';
+      this.isLoading = false;
     });
   }
 
@@ -66,8 +76,14 @@ export class RoomList implements OnInit {
   }
 
   getRoomSubtitle(room: Room): string {
+    if (room.isDefault) {
+      return 'Default Room';
+    }
     if (room.type === 'group') {
-      return `${room.members.length} members`;
+      if (room.isPublic) {
+        return `Public • ${room.members.length} members`;
+      }
+      return `Private • ${room.members.length} members`;
     }
     return 'Direct Message';
   }
@@ -88,5 +104,24 @@ export class RoomList implements OnInit {
     if (diffDays < 7) return `${diffDays}d ago`;
 
     return messageDate.toLocaleDateString();
+  }
+
+  toggleRoomView(): void {
+    this.showPublicRooms = !this.showPublicRooms;
+  }
+
+  onCreateRoom(): void {
+    this.createRoomClicked.emit();
+  }
+
+  onJoinPrivateRoom(): void {
+    this.joinPrivateRoomClicked.emit();
+  }
+
+  getRoomIcon(room: Room): string {
+    if (room.isDefault) return '🌐';
+    if (room.type === 'dm') return '💬';
+    if (room.isPublic) return '👥';
+    return '🔒';
   }
 }

@@ -2,7 +2,15 @@
 <div class="home-container">
     <app-navbar></app-navbar>
     <div class="chat-layout">
-        <app-room-list (roomSelected)="onRoomSelected($event)"></app-room-list>
+        <app-room-list (roomSelected)="onRoomSelected($event)" (createRoomClicked)="onCreateRoomClick()"
+            (joinPrivateRoomClicked)="onJoinPrivateRoomClick()"></app-room-list>
         <app-chat-window [roomId]="selectedRoomId"></app-chat-window>
     </div>
 </div>
+
+<!-- Modals -->
+<app-create-room-modal *ngIf="showCreateRoomModal" (close)="onCreateRoomModalClose()"
+    (roomCreated)="onRoomCreated()"></app-create-room-modal>
+
+<app-join-private-room-modal *ngIf="showJoinPrivateRoomModal" (close)="onJoinPrivateRoomModalClose()"
+    (roomJoined)="onRoomJoined()"></app-join-private-room-modal>

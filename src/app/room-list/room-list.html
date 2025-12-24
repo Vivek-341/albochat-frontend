@@ -2,6 +2,31 @@
 <div class="room-list-container">
     <div class="room-list-header">
         <h2>Chats</h2>
+        <div class="header-actions">
+            <button class="btn-icon" (click)="onCreateRoom()" title="Create Room">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+            </button>
+            <button class="btn-icon" (click)="onJoinPrivateRoom()" title="Join Private Room">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="room-tabs">
+        <button class="tab-button" [class.active]="showPublicRooms" (click)="toggleRoomView()">
+            Public Rooms
+        </button>
+        <button class="tab-button" [class.active]="!showPublicRooms" (click)="toggleRoomView()">
+            My Rooms
+        </button>
     </div>
 
     <div class="room-list-content">
@@ -15,29 +40,68 @@
             <button (click)="loadRooms()" class="btn-retry">Retry</button>
         </div>
 
-        <div *ngIf="!isLoading && !errorMessage && rooms.length === 0" class="empty-state">
+        <div *ngIf="!isLoading && !errorMessage && showPublicRooms && publicRooms.length === 0" class="empty-state">
             <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                stroke="currentColor" stroke-width="2">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
             </svg>
-            <p>No chats yet</p>
-            <small>Start a conversation to see it here</small>
+            <p>No public rooms</p>
         </div>
 
-        <div *ngIf="!isLoading && !errorMessage && rooms.length > 0" class="rooms-list">
-            <div *ngFor="let room of rooms" class="room-item" [class.active]="selectedRoomId === room._id"
+        <div *ngIf="!isLoading && !errorMessage && !showPublicRooms && userRooms.length === 0" class="empty-state">
+            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <p>No rooms yet</p>
+            <small>Join a public room or create your own</small>
+        </div>
+
+        <!-- Public Rooms -->
+        <div *ngIf="!isLoading && !errorMessage && showPublicRooms && publicRooms.length > 0" class="rooms-list">
+            <div *ngFor="let room of publicRooms" class="room-item" [class.active]="selectedRoomId === room._id"
                 (click)="selectRoom(room._id)">
                 <div class="room-avatar">
-                    <span>{{ getRoomDisplayName(room).charAt(0).toUpperCase() }}</span>
+                    <span>{{ getRoomIcon(room) }}</span>
                 </div>
                 <div class="room-info">
                     <div class="room-header">
-                        <h3 class="room-name">{{ getRoomDisplayName(room) }}</h3>
+                        <h3 class="room-name">
+                            {{ getRoomDisplayName(room) }}
+                            <span *ngIf="!room.isPublic" class="private-badge">🔒</span>
+                        </h3>
                         <span class="room-time" *ngIf="room.lastMessage">
                             {{ formatTimestamp(room.lastMessage.timestamp) }}
                         </span>
                     </div>
-                    <p class="room-subtitle" *ngIf="!room.lastMessage">
+                    <p class="room-subtitle">
+                        {{ getRoomSubtitle(room) }}
+                    </p>
+                    <p class="room-last-message" *ngIf="room.lastMessage">
+                        {{ room.lastMessage.content }}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- User Rooms -->
+        <div *ngIf="!isLoading && !errorMessage && !showPublicRooms && userRooms.length > 0" class="rooms-list">
+            <div *ngFor="let room of userRooms" class="room-item" [class.active]="selectedRoomId === room._id"
+                (click)="selectRoom(room._id)">
+                <div class="room-avatar">
+                    <span>{{ getRoomIcon(room) }}</span>
+                </div>
+                <div class="room-info">
+                    <div class="room-header">
+                        <h3 class="room-name">
+                            {{ getRoomDisplayName(room) }}
+                            <span *ngIf="!room.isPublic && room.type === 'group'" class="private-badge">🔒</span>
+                        </h3>
+                        <span class="room-time" *ngIf="room.lastMessage">
+                            {{ formatTimestamp(room.lastMessage.timestamp) }}
+                        </span>
+                    </div>
+                    <p class="room-subtitle">
                         {{ getRoomSubtitle(room) }}
                     </p>
                     <p class="room-last-message" *ngIf="room.lastMessage">

@@ -13,11 +13,18 @@ export interface Room {
     username: string;
     email: string;
   }>;
+  admin?: {
+    _id: string;
+    username: string;
+    email: string;
+  };
   createdAt: Date;
   lastMessage?: {
     content: string;
     timestamp: Date;
   };
+  isPublic?: boolean;
+  isDefault?: boolean;
 }
 
 export interface CreateDMData {
@@ -27,6 +34,22 @@ export interface CreateDMData {
 export interface CreateGroupData {
   name: string;
   members: string[];
+}
+
+export interface CreateRoomData {
+  name: string;
+  isPublic: boolean;
+  password?: string;
+  members?: string[];
+}
+
+export interface JoinPrivateRoomData {
+  roomId: string;
+  password: string;
+}
+
+export interface JoinPublicRoomData {
+  roomId: string;
 }
 
 @Injectable({
@@ -48,20 +71,51 @@ export class RoomService {
     });
   }
 
+  // Get user's rooms (DMs + joined groups)
   getUserRooms(): Observable<Room[]> {
     return this.http.get<Room[]>(this.apiUrl, {
       headers: this.getHeaders()
     });
   }
 
+  // Get all public rooms (including default rooms)
+  getPublicRooms(): Observable<Room[]> {
+    return this.http.get<Room[]>(`${this.apiUrl}/public`, {
+      headers: this.getHeaders()
+    });
+  }
+
+  // Create DM (legacy)
   createDM(data: CreateDMData): Observable<Room> {
     return this.http.post<Room>(`${this.apiUrl}/dm`, data, {
       headers: this.getHeaders()
     });
   }
 
+  // Create group (legacy)
   createGroup(data: CreateGroupData): Observable<Room> {
     return this.http.post<Room>(`${this.apiUrl}/group`, data, {
+      headers: this.getHeaders()
+    });
+  }
+
+  // Create new room (public or private)
+  createRoom(data: CreateRoomData): Observable<Room> {
+    return this.http.post<Room>(`${this.apiUrl}/create`, data, {
+      headers: this.getHeaders()
+    });
+  }
+
+  // Join public room
+  joinPublicRoom(data: JoinPublicRoomData): Observable<Room> {
+    return this.http.post<Room>(`${this.apiUrl}/join-public`, data, {
+      headers: this.getHeaders()
+    });
+  }
+
+  // Join private room with password
+  joinPrivateRoom(data: JoinPrivateRoomData): Observable<Room> {
+    return this.http.post<Room>(`${this.apiUrl}/join-private`, data, {
       headers: this.getHeaders()
     });
   }

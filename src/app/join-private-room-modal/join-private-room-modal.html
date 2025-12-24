@@ -1,0 +1,44 @@
+<!-- src/app/join-private-room-modal/join-private-room-modal.html -->
+<div class="modal-backdrop" (click)="onBackdropClick($event)">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Join Private Room</h2>
+            <button class="btn-close" (click)="onClose()" type="button">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+
+        <form (ngSubmit)="onSubmit()" #joinRoomForm="ngForm">
+            <div class="form-group">
+                <label for="roomId">Room ID</label>
+                <input type="text" id="roomId" name="roomId" [(ngModel)]="roomId" required placeholder="Enter room ID"
+                    [disabled]="isLoading" />
+                <small class="help-text">Get the Room ID from the person who created the room</small>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" [(ngModel)]="password" required
+                    placeholder="Enter room password" [disabled]="isLoading" />
+            </div>
+
+            <div class="error-message" *ngIf="errorMessage">
+                {{ errorMessage }}
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" (click)="onClose()" [disabled]="isLoading">
+                    Cancel
+                </button>
+                <button type="submit" class="btn-primary" [disabled]="!joinRoomForm.valid || isLoading">
+                    <span *ngIf="!isLoading">Join Room</span>
+                    <span *ngIf="isLoading">Joining...</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

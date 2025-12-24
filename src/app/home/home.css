@@ -1,0 +1,19 @@
+/* src/app/home/home.css */
+.home-container {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background-color: #f7fafc;
+}
+
+.chat-layout {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+}
+
+@media (max-width: 768px) {
+    .chat-layout {
+        flex-direction: column;
+    }
+}

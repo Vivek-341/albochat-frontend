@@ -1,0 +1,50 @@
+<!-- src/app/room-list/room-list.html -->
+<div class="room-list-container">
+    <div class="room-list-header">
+        <h2>Chats</h2>
+    </div>
+
+    <div class="room-list-content">
+        <div *ngIf="isLoading" class="loading-state">
+            <div class="spinner"></div>
+            <p>Loading chats...</p>
+        </div>
+
+        <div *ngIf="!isLoading && errorMessage" class="error-state">
+            <p>{{ errorMessage }}</p>
+            <button (click)="loadRooms()" class="btn-retry">Retry</button>
+        </div>
+
+        <div *ngIf="!isLoading && !errorMessage && rooms.length === 0" class="empty-state">
+            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <p>No chats yet</p>
+            <small>Start a conversation to see it here</small>
+        </div>
+
+        <div *ngIf="!isLoading && !errorMessage && rooms.length > 0" class="rooms-list">
+            <div *ngFor="let room of rooms" class="room-item" [class.active]="selectedRoomId === room._id"
+                (click)="selectRoom(room._id)">
+                <div class="room-avatar">
+                    <span>{{ getRoomDisplayName(room).charAt(0).toUpperCase() }}</span>
+                </div>
+                <div class="room-info">
+                    <div class="room-header">
+                        <h3 class="room-name">{{ getRoomDisplayName(room) }}</h3>
+                        <span class="room-time" *ngIf="room.lastMessage">
+                            {{ formatTimestamp(room.lastMessage.timestamp) }}
+                        </span>
+                    </div>
+                    <p class="room-subtitle" *ngIf="!room.lastMessage">
+                        {{ getRoomSubtitle(room) }}
+                    </p>
+                    <p class="room-last-message" *ngIf="room.lastMessage">
+                        {{ room.lastMessage.content }}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

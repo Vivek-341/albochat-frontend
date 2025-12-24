@@ -1,0 +1,8 @@
+<!-- src/app/home/home.html -->
+<div class="home-container">
+    <app-navbar></app-navbar>
+    <div class="chat-layout">
+        <app-room-list (roomSelected)="onRoomSelected($event)"></app-room-list>
+        <app-chat-window [roomId]="selectedRoomId"></app-chat-window>
+    </div>
+</div>

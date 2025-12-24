@@ -1,0 +1,49 @@
+<!-- src/app/chat-window/chat-window.html -->
+<div class="chat-window-container">
+    <div *ngIf="!roomId" class="no-chat-selected">
+        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <h2>Select a chat to start messaging</h2>
+        <p>Choose a conversation from the sidebar to begin</p>
+    </div>
+
+    <div *ngIf="roomId" class="chat-active">
+        <div class="messages-container" #messagesContainer>
+            <div *ngIf="isLoading" class="loading-state">
+                <div class="spinner"></div>
+                <p>Loading messages...</p>
+            </div>
+
+            <div *ngIf="!isLoading && errorMessage" class="error-state">
+                <p>{{ errorMessage }}</p>
+                <button (click)="loadMessages()" class="btn-retry">Retry</button>
+            </div>
+
+            <div *ngIf="!isLoading && !errorMessage && messages.length === 0" class="empty-state">
+                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <p>No messages yet</p>
+                <small>Send a message to start the conversation</small>
+            </div>
+
+            <div *ngIf="!isLoading && !errorMessage && messages.length > 0" class="messages-list">
+                <div *ngFor="let message of messages" class="message-wrapper"
+                    [class.own-message]="isOwnMessage(message)">
+                    <div class="message-bubble">
+                        <div class="message-header" *ngIf="!isOwnMessage(message)">
+                            <span class="sender-name">{{ message.senderId.username }}</span>
+                        </div>
+                        <div class="message-content">{{ message.content }}</div>
+                        <div class="message-timestamp">{{ formatTimestamp(message.timestamp) }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <app-message-input (messageSent)="onMessageSent($event)"></app-message-input>
+    </div>
+</div>

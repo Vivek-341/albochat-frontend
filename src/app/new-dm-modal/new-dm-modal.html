@@ -1,0 +1,39 @@
+<div class="modal-overlay" (click)="close.emit()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+            <h2>New Message</h2>
+            <button class="btn-close" (click)="close.emit()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+
+        <div class="modal-body">
+            <div class="form-group">
+                <input type="text" placeholder="Search users..." class="search-input" [formControl]="searchControl"
+                    autoFocus>
+            </div>
+
+            <div class="user-list">
+                <div *ngIf="isLoading" class="loading-spinner">Searching...</div>
+
+                <div *ngIf="!isLoading && users.length === 0 && searchControl.value" class="no-results">
+                    No users found
+                </div>
+
+                <div *ngFor="let user of users" class="user-item" (click)="startChat(user)">
+                    <div class="user-avatar">
+                        {{ user.username.charAt(0).toUpperCase() }}
+                    </div>
+                    <div class="user-info">
+                        <span class="user-name">{{ user.username }}</span>
+                        <span class="user-email">{{ user.email }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

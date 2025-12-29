@@ -1,22 +1,22 @@
 <!-- src/app/login/login.html -->
 <div class="login-container">
-    <div class="login-card">
+    <div class="login-card glass-panel animate-fade-in">
         <div class="login-header">
             <h1>AlboChat</h1>
-            <p>Sign in to continue</p>
+            <p>Welcome back</p>
         </div>
 
         <form (ngSubmit)="onSubmit()" #loginForm="ngForm">
             <div class="form-group">
                 <label for="email">Email</label>
                 <input type="email" id="email" name="email" [(ngModel)]="loginData.email" required email
-                    placeholder="Enter your email" [disabled]="isLoading" />
+                    placeholder="Enter your email" [disabled]="isLoading" autocomplete="email" />
             </div>
 
             <div class="form-group">
                 <label for="password">Password</label>
                 <input type="password" id="password" name="password" [(ngModel)]="loginData.password" required
-                    placeholder="Enter your password" [disabled]="isLoading" />
+                    placeholder="Enter your password" [disabled]="isLoading" autocomplete="current-password" />
             </div>
 
             <div class="error-message" *ngIf="errorMessage">
@@ -30,7 +30,7 @@
         </form>
 
         <div class="login-footer">
-            <p>Don't have an account? <a routerLink="/register">Sign up</a></p>
+            <p>Don't have an account? <a routerLink="/register">Create one</a></p>
         </div>
     </div>
 </div>

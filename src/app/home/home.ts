@@ -3,22 +3,23 @@ import { Component, OnInit, OnDestroy, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Navbar } from '../navbar/navbar';
 import { RoomList } from '../room-list/room-list';
-import { ChatWindow } from '../chat-window/chat-window';
+import { ChatWindowComponent } from '../chat-window/chat-window';
 import { CreateRoomModal } from '../create-room-modal/create-room-modal';
 import { JoinPrivateRoomModal } from '../join-private-room-modal/join-private-room-modal';
 import { SocketService } from '../services/socket';
+import { Room } from '../services/room';
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, Navbar, RoomList, ChatWindow, CreateRoomModal, JoinPrivateRoomModal],
+  imports: [CommonModule, Navbar, RoomList, ChatWindowComponent, CreateRoomModal, JoinPrivateRoomModal],
   templateUrl: './home.html',
   styleUrls: ['./home.css']
 })
 export class Home implements OnInit, OnDestroy {
   @ViewChild(RoomList) roomListComponent!: RoomList;
 
-  selectedRoomId: string | null = null;
+  selectedRoom: Room | null = null;
   showCreateRoomModal = false;
   showJoinPrivateRoomModal = false;
 
@@ -32,8 +33,14 @@ export class Home implements OnInit, OnDestroy {
     this.socketService.disconnect();
   }
 
-  onRoomSelected(roomId: string): void {
-    this.selectedRoomId = roomId;
+  onRoomSelected(room: Room): void {
+    this.selectedRoom = room;
+  }
+
+  onBackToRooms(): void {
+    this.selectedRoom = null;
+    // Optional: socket leave room is already handled in chat-window ngOnChanges/ngOnDestroy 
+    // but if we nullify selectedRoom, chat-window hidden/destroyed might trigger it.
   }
 
   onCreateRoomClick(): void {
@@ -61,6 +68,21 @@ export class Home implements OnInit, OnDestroy {
 
   onRoomJoined(): void {
     // Refresh room list
+    if (this.roomListComponent) {
+      this.roomListComponent.loadRooms();
+    }
+  }
+
+  onRoomDeleted(): void {
+    this.selectedRoom = null;
+    if (this.roomListComponent) {
+      this.roomListComponent.loadRooms();
+    }
+  }
+
+  onSwitchToRoom(room: Room): void {
+    this.selectedRoom = room;
+    // Also tell room list to refresh so it appears in the list if it was new
     if (this.roomListComponent) {
       this.roomListComponent.loadRooms();
     }

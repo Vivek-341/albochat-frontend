@@ -1,0 +1,44 @@
+<div class="modal-overlay" (click)="onClose()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+            <h3>User Profile</h3>
+            <button class="close-btn" (click)="onClose()">&times;</button>
+        </div>
+
+        <div class="profile-body" *ngIf="user">
+            <div class="avatar-large">
+                {{ user.username.charAt(0).toUpperCase() }}
+            </div>
+            <h2 class="username">{{ user.username }}</h2>
+            <p class="email">{{ user.email }}</p>
+
+            <div class="status-badge" [class.online]="user.isOnline">
+                {{ user.isOnline ? 'Online' : 'Offline' }}
+            </div>
+
+            <div class="actions">
+                <button class="btn-primary" (click)="onMessageClick()">
+                    Message
+                </button>
+
+                <button class="btn-outline" *ngIf="friendStatus === 'none'" (click)="addFriend()"
+                    [disabled]="isLoading">
+                    Add Friend
+                </button>
+
+                <button class="btn-outline" *ngIf="friendStatus === 'sent'" disabled>
+                    Request Sent
+                </button>
+
+                <button class="btn-primary" *ngIf="friendStatus === 'received'" (click)="acceptRequest()"
+                    [disabled]="isLoading">
+                    Accept Request
+                </button>
+
+                <button class="btn-outline" *ngIf="friendStatus === 'friend'" disabled>
+                    Friends
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

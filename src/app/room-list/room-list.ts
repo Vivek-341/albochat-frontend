@@ -1,32 +1,43 @@
-// src/app/room-list/room-list.ts
-import { Component, OnInit, Output, EventEmitter } from '@angular/core';
+import { Component, OnInit, OnDestroy, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RoomService, Room } from '../services/room';
 import { AuthService } from '../services/auth';
+import { SocketService } from '../services/socket';
+import { NewDMModal } from '../new-dm-modal/new-dm-modal'; // Import Modal
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-room-list',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, NewDMModal], // Add to imports
   templateUrl: './room-list.html',
   styleUrls: ['./room-list.css']
 })
-export class RoomList implements OnInit {
-  @Output() roomSelected = new EventEmitter<string>();
+export class RoomList implements OnInit, OnDestroy {
+  @Output() roomSelected = new EventEmitter<Room>();
   @Output() createRoomClicked = new EventEmitter<void>();
   @Output() joinPrivateRoomClicked = new EventEmitter<void>();
 
   publicRooms: Room[] = [];
   userRooms: Room[] = [];
+  myGroups: Room[] = [];
+  directMessages: Room[] = []; // New array for DMs
+
+  incomingRequests: Room[] = []; // New array for requests
+
   selectedRoomId: string | null = null;
   isLoading = true;
   errorMessage = '';
   currentUserId: string = '';
   showPublicRooms = true;
+  showNewDMModal = false; // Modal state
+
+  private statusSubscription?: Subscription;
 
   constructor(
     private roomService: RoomService,
-    private authService: AuthService
+    private authService: AuthService,
+    private socketService: SocketService
   ) {
     const user = this.authService.getUser();
     this.currentUserId = user?.id || '';
@@ -34,6 +45,31 @@ export class RoomList implements OnInit {
 
   ngOnInit(): void {
     this.loadRooms();
+    this.listenForStatusUpdates();
+  }
+
+  ngOnDestroy(): void {
+    this.statusSubscription?.unsubscribe();
+  }
+
+  listenForStatusUpdates(): void {
+    this.statusSubscription = this.socketService.on<any>('user_status_change').subscribe(update => {
+      this.updateUserStatus(update.userId, update.isOnline, update.lastSeen);
+    });
+  }
+
+  updateUserStatus(userId: string, isOnline: boolean, lastSeen?: Date): void {
+    const allRooms = [...this.publicRooms, ...this.userRooms];
+    let updated = false;
+
+    allRooms.forEach(room => {
+      const member = room.members.find(m => m._id === userId);
+      if (member) {
+        member.isOnline = isOnline;
+        if (lastSeen) member.lastSeen = lastSeen;
+        updated = true;
+      }
+    });
   }
 
   loadRooms(): void {
@@ -46,13 +82,29 @@ export class RoomList implements OnInit {
     ]).then(([publicRooms, userRooms]) => {
       this.publicRooms = publicRooms || [];
       this.userRooms = userRooms || [];
+
+      const allUserRooms = this.userRooms || [];
+
+      // Separate Groups
+      this.myGroups = allUserRooms.filter(r => r.type !== 'dm');
+
+      // Separate DMs and Requests
+      const allDMs = allUserRooms.filter(r => r.type === 'dm');
+
+      this.incomingRequests = allDMs.filter(r => r.status === 'pending' && r.initiator !== this.currentUserId);
+
+      // Active DMs + Pending Outgoing
+      this.directMessages = allDMs.filter(r =>
+        r.status === 'active' || (r.status === 'pending' && r.initiator === this.currentUserId)
+      );
+
       this.isLoading = false;
 
       // Auto-select first available room
       if (this.publicRooms.length > 0 && !this.selectedRoomId) {
-        this.selectRoom(this.publicRooms[0]._id);
+        this.selectRoom(this.publicRooms[0]);
       } else if (this.userRooms.length > 0 && !this.selectedRoomId) {
-        this.selectRoom(this.userRooms[0]._id);
+        this.selectRoom(this.userRooms[0]);
       }
     }).catch(error => {
       console.error('Error loading rooms:', error);
@@ -61,9 +113,9 @@ export class RoomList implements OnInit {
     });
   }
 
-  selectRoom(roomId: string): void {
-    this.selectedRoomId = roomId;
-    this.roomSelected.emit(roomId);
+  selectRoom(room: Room): void {
+    this.selectedRoomId = room._id;
+    this.roomSelected.emit(room);
   }
 
   getRoomDisplayName(room: Room): string {
@@ -75,7 +127,18 @@ export class RoomList implements OnInit {
     return otherUser?.username || 'Direct Message';
   }
 
+  getOtherUser(room: Room): any {
+    return room.members.find(m => m._id !== this.currentUserId);
+  }
+
   getRoomSubtitle(room: Room): string {
+    if (room.type === 'dm') {
+      const user = this.getOtherUser(room);
+      if (user?.isOnline) return 'Online';
+      if (user?.lastSeen) return `Last seen ${this.formatTimestamp(user.lastSeen)}`;
+      return 'Offline';
+    }
+
     if (room.isDefault) {
       return 'Default Room';
     }
@@ -85,7 +148,7 @@ export class RoomList implements OnInit {
       }
       return `Private • ${room.members.length} members`;
     }
-    return 'Direct Message';
+    return '';
   }
 
   formatTimestamp(date: Date | undefined): string {
@@ -116,6 +179,30 @@ export class RoomList implements OnInit {
 
   onJoinPrivateRoom(): void {
     this.joinPrivateRoomClicked.emit();
+  }
+
+  toggleNewDMModal(): void {
+    this.showNewDMModal = !this.showNewDMModal;
+  }
+
+  onDMCreated(): void {
+    this.loadRooms();
+    // Logic to select the new room could be added here if we knew its ID
+  }
+
+  deleteRoom(room: Room): void {
+    if (!confirm('Are you sure you want to delete this conversation? This will delete all messages for everyone.')) return;
+    this.roomService.deleteRoom(room._id).subscribe(() => this.loadRooms());
+  }
+
+  hideRoom(room: Room): void {
+    if (!confirm('Hide this conversation? It will reappear if you receive a new message.')) return;
+    this.roomService.hideRoom(room._id).subscribe(() => this.loadRooms());
+  }
+
+  blockRoom(room: Room): void {
+    if (!confirm('Block this user? You will not receive any further messages.')) return;
+    this.roomService.blockRoom(room._id).subscribe(() => this.loadRooms());
   }
 
   getRoomIcon(room: Room): string {

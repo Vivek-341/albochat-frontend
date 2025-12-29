@@ -12,6 +12,8 @@ export interface Room {
     _id: string;
     username: string;
     email: string;
+    isOnline?: boolean;
+    lastSeen?: Date;
   }>;
   admin?: {
     _id: string;
@@ -25,6 +27,8 @@ export interface Room {
   };
   isPublic?: boolean;
   isDefault?: boolean;
+  status?: 'active' | 'pending';
+  initiator?: string;
 }
 
 export interface CreateDMData {
@@ -116,6 +120,41 @@ export class RoomService {
   // Join private room with password
   joinPrivateRoom(data: JoinPrivateRoomData): Observable<Room> {
     return this.http.post<Room>(`${this.apiUrl}/join-private`, data, {
+      headers: this.getHeaders()
+    });
+  }
+
+  // Delete room
+  deleteRoom(roomId: string): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/${roomId}`, {
+      headers: this.getHeaders()
+    });
+  }
+
+  // Accept DM
+  acceptDM(roomId: string): Observable<Room> {
+    return this.http.post<Room>(`${this.apiUrl}/dm/accept`, { roomId }, {
+      headers: this.getHeaders()
+    });
+  }
+
+  // Ignore/Reject DM
+  ignoreDM(roomId: string): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/dm/${roomId}`, {
+      headers: this.getHeaders()
+    });
+  }
+
+  // Hide Room
+  hideRoom(roomId: string): Observable<any> {
+    return this.http.put(`${this.apiUrl}/${roomId}/hide`, {}, {
+      headers: this.getHeaders()
+    });
+  }
+
+  // Block DM/User
+  blockRoom(roomId: string): Observable<any> {
+    return this.http.put(`${this.apiUrl}/${roomId}/block`, {}, {
       headers: this.getHeaders()
     });
   }

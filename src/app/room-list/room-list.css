@@ -1,16 +1,16 @@
 /* src/app/room-list/room-list.css */
 .room-list-container {
     width: 320px;
-    background: white;
-    border-right: 1px solid #e2e8f0;
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border-light);
     display: flex;
     flex-direction: column;
     height: 100%;
 }
 
 .room-list-header {
-    padding: 20px 24px;
-    border-bottom: 1px solid #e2e8f0;
+    padding: 1.5rem;
+    padding-bottom: 1rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -18,69 +18,51 @@
 
 .room-list-header h2 {
     margin: 0;
-    font-size: 20px;
-    font-weight: 700;
-    color: #1a202c;
+    font-size: 1.25rem;
 }
 
 .header-actions {
     display: flex;
-    gap: 8px;
-}
-
-.btn-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    background: transparent;
-    border: 1px solid #e2e8f0;
-    color: #667eea;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s;
-}
-
-.btn-icon:hover {
-    background: #f7fafc;
-    border-color: #667eea;
+    gap: 0.5rem;
 }
 
 .room-tabs {
     display: flex;
-    border-bottom: 1px solid #e2e8f0;
-    background: #f7fafc;
+    padding: 0 1rem 0.5rem 1rem;
+    border-bottom: 1px solid var(--border-light);
+    gap: 0.5rem;
 }
 
 .tab-button {
     flex: 1;
-    padding: 12px;
+    padding: 0.5rem;
     background: transparent;
     border: none;
-    border-bottom: 2px solid transparent;
-    color: #718096;
-    font-size: 14px;
+    border-radius: var(--radius-md);
+    /* Pill shaped tabs logic likely better, but stick to simple */
+    color: var(--text-muted);
+    font-size: 0.9rem;
     font-weight: 500;
-    cursor: pointer;
     transition: all 0.2s;
 }
 
 .tab-button.active {
-    color: #667eea;
-    border-bottom-color: #667eea;
-    background: white;
+    color: var(--primary);
+    background: var(--primary-light);
 }
 
 .tab-button:hover:not(.active) {
-    color: #4c51bf;
+    background: var(--bg-body);
+    color: var(--text-main);
 }
 
 .room-list-content {
     flex: 1;
     overflow-y: auto;
+    padding: 0.5rem;
 }
 
+/* States */
 .loading-state,
 .error-state,
 .empty-state {
@@ -88,19 +70,20 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 40px 20px;
+    padding: 2rem;
     text-align: center;
-    color: #718096;
+    color: var(--text-muted);
+    height: 60%;
 }
 
 .spinner {
-    width: 40px;
-    height: 40px;
-    border: 4px solid #e2e8f0;
-    border-top-color: #667eea;
+    width: 2rem;
+    height: 2rem;
+    border: 3px solid var(--border-light);
+    border-top-color: var(--primary);
     border-radius: 50%;
     animation: spin 1s linear infinite;
-    margin-bottom: 16px;
+    margin-bottom: 1rem;
 }
 
 @keyframes spin {
@@ -109,129 +92,191 @@
     }
 }
 
-.loading-state p,
-.error-state p,
-.empty-state p {
-    margin: 8px 0;
-    font-weight: 500;
-    color: #2d3748;
-}
-
-.empty-state small {
-    color: #a0aec0;
-    font-size: 13px;
-}
-
-.empty-state svg {
-    color: #cbd5e0;
-    margin-bottom: 16px;
-}
-
-.btn-retry {
-    margin-top: 12px;
-    padding: 8px 16px;
-    background: #667eea;
-    color: white;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 14px;
-    font-weight: 500;
-    transition: background 0.2s;
-}
-
-.btn-retry:hover {
-    background: #5568d3;
-}
-
 .rooms-list {
     display: flex;
     flex-direction: column;
+    gap: 0.25rem;
 }
 
 .room-item {
     display: flex;
-    gap: 12px;
-    padding: 16px 24px;
+    gap: 0.75rem;
+    padding: 0.75rem;
     cursor: pointer;
-    transition: background 0.2s;
-    border-bottom: 1px solid #f7fafc;
+    transition: all 0.2s;
+    border-radius: var(--radius-md);
 }
 
 .room-item:hover {
-    background: #f7fafc;
+    background: var(--bg-body);
 }
 
 .room-item.active {
-    background: #edf2f7;
-    border-left: 3px solid #667eea;
+    background: var(--primary-light);
 }
 
 .room-avatar {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    width: 3rem;
+    height: 3rem;
+    border-radius: var(--radius-full);
+    background: linear-gradient(135deg, var(--bg-body), var(--border-light));
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    font-size: 24px;
+    font-size: 1.5rem;
+    box-shadow: var(--shadow-sm);
+}
+
+.room-item.active .room-avatar {
+    background: white;
 }
 
 .room-info {
     flex: 1;
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.badge {
+    background: var(--primary);
+    color: white;
+    font-size: 0.7rem;
+    padding: 2px 6px;
+    border-radius: var(--radius-full);
+}
+
+.room-item.request-item {
+    border-left: 3px solid var(--primary);
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 1rem;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-top: 0.5rem;
+}
+
+.section-header.mt-4 {
+    margin-top: 1.5rem;
+}
+
+.btn-icon-small {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 2px;
+    display: flex;
+    border-radius: var(--radius-sm);
+}
+
+.btn-icon-small:hover {
+    color: var(--primary);
+    background: var(--bg-surface);
+}
+
+.empty-section {
+    padding: 0.5rem 1rem;
+    color: var(--text-light);
+    font-style: italic;
+    font-size: 0.9rem;
+}
+
+.user-rooms-container {
+    display: flex;
+    flex-direction: column;
+}
+
+.dm-avatar {
+    background: linear-gradient(135deg, var(--primary), var(--primary-hover)) !important;
+    color: white !important;
+    font-size: 1rem;
+    font-weight: 600;
 }
 
 .room-header {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    margin-bottom: 4px;
+    margin-bottom: 0.125rem;
 }
 
 .room-name {
     margin: 0;
-    font-size: 15px;
+    font-size: 0.95rem;
     font-weight: 600;
-    color: #1a202c;
+    color: var(--text-main);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.private-badge {
-    font-size: 12px;
 }
 
 .room-time {
-    font-size: 12px;
-    color: #a0aec0;
+    font-size: 0.75rem;
+    color: var(--text-muted);
     flex-shrink: 0;
-    margin-left: 8px;
+    margin-left: 0.5rem;
 }
 
 .room-subtitle,
 .room-last-message {
     margin: 0;
-    font-size: 13px;
-    color: #718096;
+    font-size: 0.85rem;
+    color: var(--text-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-.room-last-message {
-    color: #a0aec0;
+.room-item.active .room-name,
+.room-item.active .room-subtitle,
+.room-item.active .room-last-message,
+.room-item.active .room-time {
+    color: var(--primary-hover);
 }
 
 @media (max-width: 768px) {
     .room-list-container {
         width: 100%;
-        max-width: 100%;
+        border-right: none;
     }
+}
+
+.dm-actions {
+    display: none;
+    gap: 0.25rem;
+    align-items: center;
+}
+
+.room-item:hover .dm-actions {
+    display: flex;
+}
+
+.action-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 0.2rem;
+    display: flex;
+    border-radius: var(--radius-sm);
+    transition: all 0.2s;
+}
+
+.action-btn:hover {
+    color: var(--primary);
+    background: var(--bg-surface);
+}
+
+.action-btn[title="Delete Conversation"]:hover {
+    color: var(--error);
 }

@@ -60,7 +60,7 @@
         <!-- Public Rooms -->
         <div *ngIf="!isLoading && !errorMessage && showPublicRooms && publicRooms.length > 0" class="rooms-list">
             <div *ngFor="let room of publicRooms" class="room-item" [class.active]="selectedRoomId === room._id"
-                (click)="selectRoom(room._id)">
+                (click)="selectRoom(room)">
                 <div class="room-avatar">
                     <span>{{ getRoomIcon(room) }}</span>
                 </div>
@@ -84,10 +84,105 @@
             </div>
         </div>
 
-        <!-- User Rooms -->
-        <div *ngIf="!isLoading && !errorMessage && !showPublicRooms && userRooms.length > 0" class="rooms-list">
-            <div *ngFor="let room of userRooms" class="room-item" [class.active]="selectedRoomId === room._id"
-                (click)="selectRoom(room._id)">
+        <!-- User Rooms (Split into Requests, Groups and DMs) -->
+        <div *ngIf="!isLoading && !errorMessage && !showPublicRooms" class="user-rooms-container">
+
+            <!-- Requests Section -->
+            <div class="section-header" *ngIf="incomingRequests.length > 0">
+                <span>Message Requests</span>
+                <span class="badge">{{ incomingRequests.length }}</span>
+            </div>
+
+            <div *ngFor="let room of incomingRequests" class="room-item request-item"
+                [class.active]="selectedRoomId === room._id" (click)="selectRoom(room)">
+                <div class="room-avatar dm-avatar">
+                    {{ getRoomDisplayName(room).charAt(0).toUpperCase() }}
+                </div>
+                <div class="room-info">
+                    <div class="room-header">
+                        <h3 class="room-name">
+                            {{ getRoomDisplayName(room) }}
+                        </h3>
+                        <span class="room-time">Pending</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Direct Messages Section -->
+            <div class="section-header">
+                <span>Direct Messages</span>
+                <button class="btn-icon-small" (click)="toggleNewDMModal()" title="New Message">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <div *ngIf="directMessages.length === 0" class="empty-section">
+                <small>No active chats</small>
+            </div>
+
+            <div *ngFor="let room of directMessages" class="room-item" [class.active]="selectedRoomId === room._id"
+                (click)="selectRoom(room)">
+                <div class="room-avatar dm-avatar">
+                    {{ getRoomDisplayName(room).charAt(0).toUpperCase() }}
+                </div>
+                <div class="room-info">
+                    <div class="room-header">
+                        <h3 class="room-name">
+                            {{ getRoomDisplayName(room) }}
+                        </h3>
+                        <span class="room-time" *ngIf="room.lastMessage">
+                            {{ formatTimestamp(room.lastMessage.timestamp) }}
+                        </span>
+                    </div>
+                    <p class="room-last-message" *ngIf="room.lastMessage">
+                        {{ room.lastMessage.content }}
+                    </p>
+                </div>
+
+                <!-- DM Actions Menu (appears on hover or click) -->
+                <div class="dm-actions" (click)="$event.stopPropagation()">
+                    <button class="action-btn" (click)="deleteRoom(room)" title="Delete Conversation">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2">
+                            </path>
+                        </svg>
+                    </button>
+                    <button class="action-btn" (click)="hideRoom(room)" title="Hide Conversation">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2">
+                            <path
+                                d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                            </path>
+                            <line x1="1" y1="1" x2="23" y2="23"></line>
+                        </svg>
+                    </button>
+                    <button class="action-btn" (click)="blockRoom(room)" title="Block User">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Groups Section -->
+            <div class="section-header mt-4">
+                <span>My Groups</span>
+            </div>
+
+            <div *ngIf="myGroups.length === 0" class="empty-section">
+                <small>No joined groups</small>
+            </div>
+
+            <div *ngFor="let room of myGroups" class="room-item" [class.active]="selectedRoomId === room._id"
+                (click)="selectRoom(room)">
                 <div class="room-avatar">
                     <span>{{ getRoomIcon(room) }}</span>
                 </div>
@@ -111,4 +206,8 @@
             </div>
         </div>
     </div>
+
+    <!-- Modals -->
+    <app-new-dm-modal *ngIf="showNewDMModal" (close)="toggleNewDMModal()"
+        (roomCreated)="onDMCreated()"></app-new-dm-modal>
 </div>

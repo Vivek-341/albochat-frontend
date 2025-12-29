@@ -1,21 +1,27 @@
 // src/app/chat-window/chat-window.ts
-import { Component, Input, OnChanges, SimpleChanges, OnDestroy, ElementRef, ViewChild, AfterViewChecked } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges, OnDestroy, ElementRef, ViewChild, AfterViewChecked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MessageInput } from '../message-input/message-input';
 import { MessageService, Message } from '../services/message';
 import { SocketService } from '../services/socket';
 import { AuthService } from '../services/auth';
+import { RoomService } from '../services/room'; // Import RoomService
+import { UserProfileModal } from '../user-profile-modal/user-profile-modal'; // Import Profile Modal
 import { Subscription } from 'rxjs';
+import { Room } from '../services/room';
 
 @Component({
   selector: 'app-chat-window',
   standalone: true,
-  imports: [CommonModule, MessageInput],
+  imports: [CommonModule, MessageInput, UserProfileModal], // Add Profile Modal
   templateUrl: './chat-window.html',
   styleUrls: ['./chat-window.css']
 })
-export class ChatWindow implements OnChanges, OnDestroy, AfterViewChecked {
-  @Input() roomId: string | null = null;
+export class ChatWindowComponent implements OnChanges, OnDestroy, AfterViewChecked {
+  @Input() room: Room | null = null;
+  @Output() back = new EventEmitter<void>();
+  @Output() roomDeleted = new EventEmitter<void>();
+  @Output() switchToRoom = new EventEmitter<Room>(); // Request parent to switch room
   @ViewChild('messagesContainer') private messagesContainer!: ElementRef;
 
   messages: Message[] = [];
@@ -24,20 +30,117 @@ export class ChatWindow implements OnChanges, OnDestroy, AfterViewChecked {
   currentUserId: string = '';
   private messageSubscription?: Subscription;
   private shouldScrollToBottom = false;
+  showMembers = true;
+
+  userProfileUser: any = null; // User to show in modal
 
   constructor(
     private messageService: MessageService,
     private socketService: SocketService,
-    private authService: AuthService
+    private authService: AuthService,
+    private roomService: RoomService
   ) {
     const user = this.authService.getUser();
     this.currentUserId = user?.id || '';
   }
 
+  // ... (existing methods: deleteRoom, isPending, etc)
+
+  openUserProfile(user: any): void {
+    if (!user) return;
+    if (user._id === this.currentUserId || user.id === this.currentUserId) return; // Don't show for self? Or maybe show but read-only. Let's skip for now.
+
+    // If user is from message model it might have _id or id
+    const userData = { ...user, _id: user._id || user.id };
+    this.userProfileUser = userData;
+  }
+
+  closeUserProfile(): void {
+    this.userProfileUser = null;
+  }
+
+  onMessageUser(userId: string): void {
+    this.roomService.createDM({ userId }).subscribe({
+      next: (room) => {
+        this.switchToRoom.emit(room);
+      },
+      error: (err) => console.error(err)
+    });
+  }
+
+  // ... (rest of the file methods)
+
+
+  deleteRoom(room: Room): void {
+    if (!confirm(`Are you sure you want to delete "${room.name}"? This action cannot be undone and will delete all messages.`)) {
+      return;
+    }
+
+    this.isLoading = true;
+    this.roomService.deleteRoom(room._id).subscribe({
+      next: () => {
+        this.isLoading = false;
+        alert('Room deleted successfully');
+        this.roomDeleted.emit(); // Emit event to parent
+      },
+      error: (error) => {
+        console.error('Delete room error:', error);
+        alert('Failed to delete room');
+        this.isLoading = false;
+      }
+    });
+  }
+
+  isPendingRequest(): boolean {
+    return this.room?.type === 'dm' && this.room.status === 'pending';
+  }
+
+  isInitiator(): boolean {
+    return this.room?.initiator === this.currentUserId;
+  }
+
+  acceptRequest(): void {
+    if (!this.room) return;
+    this.isLoading = true;
+    this.roomService.acceptDM(this.room._id).subscribe({
+      next: (updatedRoom) => {
+        this.room = updatedRoom;
+        this.isLoading = false;
+      },
+      error: () => {
+        alert('Failed to accept request');
+        this.isLoading = false;
+      }
+    });
+  }
+
+  ignoreRequest(): void {
+    if (!this.room) return;
+    if (!confirm('Are you sure you want to ignore this request?')) return;
+
+    this.isLoading = true;
+    this.roomService.ignoreDM(this.room._id).subscribe({
+      next: () => {
+        this.isLoading = false;
+        this.roomDeleted.emit();
+      },
+      error: () => {
+        alert('Failed to ignore request');
+        this.isLoading = false;
+      }
+    });
+  }
+
+
+  // ... (scrollToBottom)
+
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['roomId'] && this.roomId) {
+    if (changes['room'] && this.room) {
       this.loadMessages();
       this.joinRoom();
+      if (this.messageSubscription) {
+        this.messageSubscription.unsubscribe();
+      }
       this.listenForNewMessages();
     }
   }
@@ -50,21 +153,30 @@ export class ChatWindow implements OnChanges, OnDestroy, AfterViewChecked {
   }
 
   ngOnDestroy(): void {
-    if (this.roomId) {
-      this.socketService.leaveRoom(this.roomId);
+    if (this.room) {
+      this.socketService.leaveRoom(this.room._id);
     }
     this.messageSubscription?.unsubscribe();
   }
 
   loadMessages(): void {
-    if (!this.roomId) return;
+    if (!this.room) return;
 
     this.isLoading = true;
     this.errorMessage = '';
 
-    this.messageService.getMessages(this.roomId).subscribe({
+    this.messageService.getMessages(this.room._id).subscribe({
       next: (messages) => {
-        this.messages = messages;
+        // Normalize backend `createdAt` -> frontend `timestamp` (Date)
+        this.messages = (messages || []).map((m: any) => {
+          const normalized = { ...m } as any;
+          if (!normalized.timestamp && normalized.createdAt) {
+            normalized.timestamp = new Date(normalized.createdAt);
+          } else if (normalized.timestamp) {
+            normalized.timestamp = new Date(normalized.timestamp);
+          }
+          return normalized;
+        });
         this.isLoading = false;
         this.shouldScrollToBottom = true;
       },
@@ -77,22 +189,29 @@ export class ChatWindow implements OnChanges, OnDestroy, AfterViewChecked {
   }
 
   joinRoom(): void {
-    if (!this.roomId) return;
+    if (!this.room) return;
 
     if (this.messageSubscription) {
       this.messageSubscription.unsubscribe();
     }
 
-    this.socketService.joinRoom(this.roomId);
+    this.socketService.joinRoom(this.room._id);
   }
 
   listenForNewMessages(): void {
     this.messageSubscription = this.socketService.on<Message>('new_message').subscribe({
       next: (message) => {
-        if (message.roomId === this.roomId) {
-          const exists = this.messages.some(m => m._id === message._id);
+        if (this.room && message.roomId === this.room._id) {
+          // Normalize timestamp
+          const normalized = { ...(message as any) } as any;
+          if (!normalized.timestamp && normalized.createdAt) normalized.timestamp = new Date(normalized.createdAt);
+          else if (normalized.timestamp) normalized.timestamp = new Date(normalized.timestamp);
+
+          const exists = this.messages.some(m => m._id === normalized._id);
           if (!exists) {
-            this.messages.push(message);
+            this.messages.push(normalized);
+            // keep sorted by timestamp
+            this.messages.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
             this.shouldScrollToBottom = true;
           }
         }
@@ -104,13 +223,16 @@ export class ChatWindow implements OnChanges, OnDestroy, AfterViewChecked {
   }
 
   onMessageSent(content: string): void {
-    if (!this.roomId || !content.trim()) return;
+    if (!this.room || !content.trim()) return;
 
-    this.socketService.sendMessage(this.roomId, content);
+    this.socketService.sendMessage(this.room._id, content);
   }
 
   isOwnMessage(message: Message): boolean {
-    return message.senderId._id === this.currentUserId;
+    const sender = (message as any).senderId;
+    if (!sender) return false;
+    if (typeof sender === 'string') return sender === this.currentUserId;
+    return (sender._id === this.currentUserId) || (sender.id === this.currentUserId);
   }
 
   formatTimestamp(date: Date): string {
@@ -133,6 +255,54 @@ export class ChatWindow implements OnChanges, OnDestroy, AfterViewChecked {
       minute: '2-digit',
       hour12: true
     });
+  }
+
+  toggleMembers(): void {
+    this.showMembers = !this.showMembers;
+    setTimeout(() => this.scrollToBottom(), 100); // Re-adjust scroll after layout change
+  }
+
+  showRoomInfo(room: Room): void {
+    if (!room.isPublic) {
+      alert(`Room ID: ${room._id}\nPassword: (Hidden)`);
+    } else {
+      alert(`Room ID: ${room._id}`);
+    }
+  }
+
+  copyRoomId(roomId: string): void {
+    navigator.clipboard.writeText(roomId).then(() => {
+      alert('Room ID copied to clipboard!');
+    }).catch(err => {
+      console.error('Failed to copy text: ', err);
+      // Fallback for older browsers or non-secure contexts
+      const textArea = document.createElement('textarea');
+      textArea.value = roomId;
+      document.body.appendChild(textArea);
+      textArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textArea);
+      alert('Room ID copied to clipboard!');
+    });
+  }
+
+  getOtherUser(): any {
+    if (!this.room || this.room.type !== 'dm') return null;
+    return this.room.members.find(m => m._id !== this.currentUserId);
+  }
+
+  getRoomStatus(): string {
+    if (!this.room) return '';
+    if (this.room.type === 'dm') {
+      const user = this.getOtherUser();
+      if (user?.isOnline) return 'Online';
+      if (user?.lastSeen) return `Last seen ${this.formatTimestamp(user.lastSeen)}`;
+      return 'Offline';
+    }
+    if (this.room.type === 'group') {
+      return `${this.room.members.length} members`;
+    }
+    return '';
   }
 
   private scrollToBottom(): void {

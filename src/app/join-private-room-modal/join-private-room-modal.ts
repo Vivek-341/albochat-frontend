@@ -23,8 +23,16 @@ export class JoinPrivateRoomModal {
   constructor(private roomService: RoomService) { }
 
   onSubmit(): void {
-    if (!this.roomId.trim() || !this.password) {
+    const roomId = this.roomId.trim();
+    if (!roomId || !this.password) {
       this.errorMessage = 'Room ID and password are required';
+      return;
+    }
+
+    // Basic ObjectId format check (24 hex characters)
+    const objectIdPattern = /^[0-9a-fA-F]{24}$/;
+    if (!objectIdPattern.test(roomId)) {
+      this.errorMessage = 'Invalid Room ID format. It should be a 24-character code.';
       return;
     }
 

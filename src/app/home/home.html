@@ -4,7 +4,8 @@
     <div class="chat-layout">
         <app-room-list (roomSelected)="onRoomSelected($event)" (createRoomClicked)="onCreateRoomClick()"
             (joinPrivateRoomClicked)="onJoinPrivateRoomClick()"></app-room-list>
-        <app-chat-window [roomId]="selectedRoomId"></app-chat-window>
+        <app-chat-window [room]="selectedRoom" [class.show-chat]="selectedRoom" (back)="onBackToRooms()"
+            (roomDeleted)="onRoomDeleted()" (switchToRoom)="onSwitchToRoom($event)"></app-chat-window>
     </div>
 </div>
 

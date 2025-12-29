@@ -3,17 +3,48 @@
     height: 100vh;
     display: flex;
     flex-direction: column;
-    background-color: #f7fafc;
+    background-color: var(--bg-body);
 }
 
 .chat-layout {
     flex: 1;
     display: flex;
     overflow: hidden;
+    position: relative;
+    /* For overlays/modals context if needed */
+}
+
+app-chat-window {
+    flex: 1;
+    min-width: 0;
+    /* Ensure it shrinks if needed */
+    height: 100%;
+    display: block;
 }
 
 @media (max-width: 768px) {
     .chat-layout {
-        flex-direction: column;
+        position: relative;
+    }
+
+    app-room-list {
+        width: 100%;
+        display: block;
+    }
+
+    app-chat-window {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: var(--bg-body);
+        transform: translateX(100%);
+        transition: transform 0.3s ease-in-out;
+        z-index: 20;
+    }
+
+    app-chat-window.show-chat {
+        transform: translateX(0);
     }
 }

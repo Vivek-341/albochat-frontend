@@ -1,6 +1,6 @@
 <!-- src/app/chat-window/chat-window.html -->
 <div class="chat-window-container">
-    <div *ngIf="!roomId" class="no-chat-selected">
+    <div *ngIf="!room" class="no-chat-selected">
         <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
@@ -9,41 +9,155 @@
         <p>Choose a conversation from the sidebar to begin</p>
     </div>
 
-    <div *ngIf="roomId" class="chat-active">
-        <div class="messages-container" #messagesContainer>
-            <div *ngIf="isLoading" class="loading-state">
-                <div class="spinner"></div>
-                <p>Loading messages...</p>
+    <div *ngIf="room" class="chat-active">
+        <div class="chat-main">
+            <!-- New Chat Header -->
+            <div class="chat-header">
+                <button class="btn-icon mobile-back-btn" (click)="back.emit()">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="19" y1="12" x2="5" y2="12"></line>
+                        <polyline points="12 19 5 12 12 5"></polyline>
+                    </svg>
+                </button>
+                <div class="chat-info">
+                    <div class="chat-title">
+                        {{ room.name || room.members[0].username }}
+                        <span *ngIf="!room.isPublic" class="private-badge">🔒</span>
+                    </div>
+                    <!-- Status Display -->
+                    <div class="chat-status">
+                        {{ getRoomStatus() }}
+                    </div>
+                </div>
+
+                <div class="chat-actions" style="display: flex; gap: 0.5rem;">
+                    <button class="btn-icon" (click)="copyRoomId(room._id)" title="Copy Room ID" *ngIf="!room.isPublic">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                    </button>
+                    <button class="btn-icon mobile-only" (click)="showRoomInfo(room)" title="Room Info">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="16" x2="12" y2="12"></line>
+                            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                        </svg>
+                    </button>
+                    <button class="btn-icon desktop-only" (click)="toggleMembers()" [class.active]="showMembers"
+                        title="Toggle Members">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                    </button>
+                </div>
             </div>
 
-            <div *ngIf="!isLoading && errorMessage" class="error-state">
-                <p>{{ errorMessage }}</p>
-                <button (click)="loadMessages()" class="btn-retry">Retry</button>
+            <!-- Request Bar -->
+            <div class="request-bar" *ngIf="isPendingRequest()">
+                <div class="request-content" *ngIf="!isInitiator()">
+                    <div class="request-message">
+                        <strong>{{ room!.name || 'User' }}</strong> wants to message you.
+                    </div>
+                    <div class="request-actions">
+                        <button class="btn-primary btn-sm" (click)="acceptRequest()">Accept</button>
+                        <button class="btn-outline btn-sm" (click)="ignoreRequest()">Ignore</button>
+                    </div>
+                </div>
+                <div class="request-content" *ngIf="isInitiator()">
+                    <p class="request-pending-text">Request sent. Waiting for acceptance...</p>
+                </div>
             </div>
 
-            <div *ngIf="!isLoading && !errorMessage && messages.length === 0" class="empty-state">
-                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-                </svg>
-                <p>No messages yet</p>
-                <small>Send a message to start the conversation</small>
-            </div>
+            <div class="messages-container" #messagesContainer [class.blurred]="isPendingRequest() && !isInitiator()">
+                <div *ngIf="isLoading" class="loading-state">
+                    <div class="spinner"></div>
+                    <p>Loading messages...</p>
+                </div>
 
-            <div *ngIf="!isLoading && !errorMessage && messages.length > 0" class="messages-list">
-                <div *ngFor="let message of messages" class="message-wrapper"
-                    [class.own-message]="isOwnMessage(message)">
-                    <div class="message-bubble">
-                        <div class="message-header" *ngIf="!isOwnMessage(message)">
-                            <span class="sender-name">{{ message.senderId.username }}</span>
+                <div *ngIf="!isLoading && errorMessage" class="error-state">
+                    <p>{{ errorMessage }}</p>
+                    <button (click)="loadMessages()" class="btn-retry">Retry</button>
+                </div>
+
+                <div *ngIf="!isLoading && !errorMessage && messages.length === 0" class="empty-state">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                    <p>No messages yet</p>
+                    <small>Send a message to start the conversation</small>
+                </div>
+
+                <div *ngIf="!isLoading && !errorMessage && messages.length > 0" class="messages-list">
+                    <div *ngFor="let message of messages" class="message-wrapper"
+                        [class.own-message]="isOwnMessage(message)">
+                        <div class="message-bubble">
+                            <div class="message-header" *ngIf="!isOwnMessage(message)">
+                                <span class="sender-name" (click)="openUserProfile(message.senderId)"
+                                    style="cursor: pointer; text-decoration: underline;">{{ message.senderId.username
+                                    }}</span>
+                            </div>
+                            <div class="message-content">{{ message.content }}</div>
+                            <div class="message-timestamp">{{ formatTimestamp(message.timestamp) }}</div>
                         </div>
-                        <div class="message-content">{{ message.content }}</div>
-                        <div class="message-timestamp">{{ formatTimestamp(message.timestamp) }}</div>
                     </div>
                 </div>
             </div>
+
+            <app-message-input *ngIf="!isPendingRequest()" (messageSent)="onMessageSent($event)"></app-message-input>
         </div>
 
-        <app-message-input (messageSent)="onMessageSent($event)"></app-message-input>
+        <!-- Right Sidebar - Members List -->
+        <div class="members-sidebar" *ngIf="showMembers && room.type === 'group'">
+            <div class="members-header">
+                <h3>Members</h3>
+                <span class="member-count">{{ room.members.length }}</span>
+            </div>
+            <div class="members-list">
+                <div class="member-item" *ngFor="let member of room.members">
+                    <div class="member-avatar">{{ member.username.charAt(0).toUpperCase() }}</div>
+                    <div class="member-info">
+                        <span class="member-name">{{ member.username }}</span>
+                        <span class="member-role" *ngIf="room.admin?._id === member._id">Admin</span>
+                    </div>
+                </div>
+            </div>
+            <div class="members-footer">
+                <div class="room-id-display" *ngIf="!room.isPublic">
+                    <label>Room ID</label>
+                    <div class="id-box">
+                        <code>{{ room._id }}</code>
+                        <button class="btn-icon-small" (click)="copyRoomId(room._id)" title="Copy">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <button *ngIf="room.admin?._id === currentUserId" class="btn-delete-room" (click)="deleteRoom(room)">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    </svg>
+                    Delete Room
+                </button>
+            </div>
+        </div>
     </div>
+
+    <app-user-profile-modal *ngIf="userProfileUser" [user]="userProfileUser" (close)="closeUserProfile()"
+        (messageUser)="onMessageUser($event)">
+    </app-user-profile-modal>
 </div>

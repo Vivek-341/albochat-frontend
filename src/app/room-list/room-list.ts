@@ -5,6 +5,7 @@ import { AuthService } from '../services/auth';
 import { SocketService } from '../services/socket';
 import { NewDMModal } from '../new-dm-modal/new-dm-modal'; // Import Modal
 import { Subscription } from 'rxjs';
+import { SoundService } from '../services/sound';
 
 @Component({
   selector: 'app-room-list',
@@ -33,11 +34,13 @@ export class RoomList implements OnInit, OnDestroy {
   showNewDMModal = false; // Modal state
 
   private statusSubscription?: Subscription;
+  private messageSubscription?: Subscription;
 
   constructor(
     private roomService: RoomService,
     private authService: AuthService,
-    private socketService: SocketService
+    private socketService: SocketService,
+    private soundService: SoundService // Inject SoundService
   ) {
     const user = this.authService.getUser();
     this.currentUserId = user?.id || '';
@@ -46,10 +49,45 @@ export class RoomList implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.loadRooms();
     this.listenForStatusUpdates();
+    this.listenForNewMessages();
   }
 
   ngOnDestroy(): void {
     this.statusSubscription?.unsubscribe();
+    this.messageSubscription?.unsubscribe();
+  }
+
+  listenForNewMessages(): void {
+    // Listen for NOTIFICATIONS (Unread counts)
+    this.messageSubscription = this.socketService.on<any>('room_message_update').subscribe(update => {
+      const allRooms = [...this.publicRooms, ...this.myGroups, ...this.directMessages];
+      const room = allRooms.find(r => r._id === update.roomId);
+
+      if (room) {
+        // Update last message
+        room.lastMessage = {
+          content: update.message.content,
+          timestamp: new Date(update.message.createdAt)
+        };
+
+        // Increment unread count if NOT sending to currently selected chat
+        if (this.selectedRoomId !== update.roomId) {
+          room.unreadCount = (room.unreadCount || 0) + (update.unreadIncrement || 0);
+
+          // Play Sound based on Room Type
+          if (room.type === 'dm') {
+            this.soundService.playDMNotification();
+          } else if (room.isDefault) {
+            this.soundService.playDefaultRoomNotification();
+          } else if (room.isPublic) {
+            this.soundService.playPublicRoomNotification();
+          } else {
+            // Private group
+            this.soundService.playPrivateRoomNotification();
+          }
+        }
+      }
+    });
   }
 
   listenForStatusUpdates(): void {
@@ -73,6 +111,8 @@ export class RoomList implements OnInit, OnDestroy {
   }
 
   loadRooms(): void {
+    // ... logic remains ...
+    // Note: unreadCount comes from backend now
     this.isLoading = true;
 
     // Load both public and user rooms
@@ -102,6 +142,8 @@ export class RoomList implements OnInit, OnDestroy {
 
       // Auto-select first available room
       if (this.publicRooms.length > 0 && !this.selectedRoomId) {
+        // Do not auto-read strict public rooms maybe?
+        // But user asked for unread counts.
         this.selectRoom(this.publicRooms[0]);
       } else if (this.userRooms.length > 0 && !this.selectedRoomId) {
         this.selectRoom(this.userRooms[0]);
@@ -115,6 +157,15 @@ export class RoomList implements OnInit, OnDestroy {
 
   selectRoom(room: Room): void {
     this.selectedRoomId = room._id;
+
+    // Mark as read if needed
+    if (room.unreadCount && room.unreadCount > 0) {
+      room.unreadCount = 0;
+      this.roomService.markRead(room._id).subscribe({
+        error: (err) => console.error('Failed to mark read', err)
+      });
+    }
+
     this.roomSelected.emit(room);
   }
 

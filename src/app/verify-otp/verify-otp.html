@@ -1,0 +1,28 @@
+<div class="auth-container">
+    <div class="auth-card">
+        <div class="auth-header">
+            <h2>Verify Email</h2>
+            <p>We sent a 6-digit code to <strong>{{ email }}</strong></p>
+        </div>
+
+        <form (ngSubmit)="onSubmit()" class="auth-form">
+            <div class="form-group">
+                <label for="otp">Verification Code</label>
+                <input type="text" id="otp" [(ngModel)]="otp" name="otp" placeholder="123456" required
+                    class="form-input text-center" maxlength="6" autocomplete="off">
+            </div>
+
+            <div *ngIf="error" class="error-message">
+                {{ error }}
+            </div>
+
+            <button type="submit" class="btn-primary" [disabled]="isLoading || !otp">
+                {{ isLoading ? 'Verifying...' : 'Verify' }}
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            <p>Didn't receive code? (Resend coming soon)</p>
+        </div>
+    </div>
+</div>

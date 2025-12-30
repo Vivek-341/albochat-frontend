@@ -36,8 +36,19 @@ export class AuthService {
 
   constructor(private http: HttpClient) { }
 
-  register(data: RegisterData): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.apiUrl}/register`, data);
+  register(data: RegisterData): Observable<any> {
+    // Returns { message: '...', email: '...' }
+    return this.http.post<any>(`${this.apiUrl}/register`, data);
+  }
+
+  verifyOtp(email: string, otp: string): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.apiUrl}/verify`, { email, otp }).pipe(
+      tap(response => {
+        this.setToken(response.token);
+        this.setUser(response.user);
+        this.isAuthenticatedSubject.next(true);
+      })
+    );
   }
 
   login(data: LoginData): Observable<AuthResponse> {

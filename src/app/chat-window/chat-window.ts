@@ -213,6 +213,11 @@ export class ChatWindowComponent implements OnChanges, OnDestroy, AfterViewCheck
             // keep sorted by timestamp
             this.messages.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
             this.shouldScrollToBottom = true;
+
+            // Mark as read immediately since user sees it
+            this.roomService.markRead(this.room._id).subscribe({
+              error: (err) => console.error('Failed to mark read instantly', err)
+            });
           }
         }
       },
@@ -303,6 +308,38 @@ export class ChatWindowComponent implements OnChanges, OnDestroy, AfterViewCheck
       return `${this.room.members.length} members`;
     }
     return '';
+  }
+
+  onKickUser(user: any): void {
+    if (!this.room) return;
+    if (!confirm(`Are you sure you want to kick ${user.username} from this room?`)) return;
+
+    this.roomService.kickMember(this.room._id, user._id).subscribe({
+      next: (updatedRoom) => {
+        this.room = updatedRoom;
+        alert(`${user.username} has been kicked.`);
+      },
+      error: (err) => {
+        console.error('Kick error:', err);
+        alert('Failed to kick user.');
+      }
+    });
+  }
+
+  onBanUser(user: any): void {
+    if (!this.room) return;
+    if (!confirm(`Are you sure you want to BAN ${user.username}? They will not be able to rejoin.`)) return;
+
+    this.roomService.banMember(this.room._id, user._id).subscribe({
+      next: (updatedRoom) => {
+        this.room = updatedRoom;
+        alert(`${user.username} has been banned.`);
+      },
+      error: (err) => {
+        console.error('Ban error:', err);
+        alert('Failed to ban user.');
+      }
+    });
   }
 
   private scrollToBottom(): void {

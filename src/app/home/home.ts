@@ -8,6 +8,7 @@ import { CreateRoomModal } from '../create-room-modal/create-room-modal';
 import { JoinPrivateRoomModal } from '../join-private-room-modal/join-private-room-modal';
 import { SocketService } from '../services/socket';
 import { Room } from '../services/room';
+import { SessionMonitorService } from '../services/session-monitor';
 
 @Component({
   selector: 'app-home',
@@ -23,14 +24,26 @@ export class Home implements OnInit, OnDestroy {
   showCreateRoomModal = false;
   showJoinPrivateRoomModal = false;
 
-  constructor(private socketService: SocketService) { }
+  constructor(
+    private socketService: SocketService,
+    private sessionMonitor: SessionMonitorService
+  ) { }
 
   ngOnInit(): void {
     this.socketService.connect();
+
+    // Start session monitoring for auto-logout
+    this.sessionMonitor.startMonitoring();
+    this.sessionMonitor.updateActivity();
+
+    // Update activity on user interaction
+    document.addEventListener('click', () => this.sessionMonitor.updateActivity());
+    document.addEventListener('keypress', () => this.sessionMonitor.updateActivity());
   }
 
   ngOnDestroy(): void {
     this.socketService.disconnect();
+    this.sessionMonitor.stopMonitoring();
   }
 
   onRoomSelected(room: Room): void {

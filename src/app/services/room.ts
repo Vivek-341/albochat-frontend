@@ -29,6 +29,7 @@ export interface Room {
   isDefault?: boolean;
   status?: 'active' | 'pending';
   initiator?: string;
+  unreadCount?: number;
 }
 
 export interface CreateDMData {
@@ -155,6 +156,25 @@ export class RoomService {
   // Block DM/User
   blockRoom(roomId: string): Observable<any> {
     return this.http.put(`${this.apiUrl}/${roomId}/block`, {}, {
+      headers: this.getHeaders()
+    });
+  }
+
+  // Mark Room Read
+  markRead(roomId: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/${roomId}/read`, {}, {
+      headers: this.getHeaders()
+    });
+  }
+
+  kickMember(roomId: string, userId: string): Observable<Room> {
+    return this.http.post<Room>(`${this.apiUrl}/${roomId}/kick`, { roomId, userId }, {
+      headers: this.getHeaders()
+    });
+  }
+
+  banMember(roomId: string, userId: string): Observable<Room> {
+    return this.http.post<Room>(`${this.apiUrl}/${roomId}/ban`, { roomId, userId }, {
       headers: this.getHeaders()
     });
   }

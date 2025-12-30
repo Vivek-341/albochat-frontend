@@ -70,9 +70,13 @@
                             {{ getRoomDisplayName(room) }}
                             <span *ngIf="!room.isPublic" class="private-badge">🔒</span>
                         </h3>
-                        <span class="room-time" *ngIf="room.lastMessage">
-                            {{ formatTimestamp(room.lastMessage.timestamp) }}
-                        </span>
+                        <div class="room-meta">
+                            <span class="room-time" *ngIf="room.lastMessage">
+                                {{ formatTimestamp(room.lastMessage.timestamp) }}
+                            </span>
+                            <span class="unread-badge" *ngIf="room.unreadCount && room.unreadCount > 0">{{
+                                room.unreadCount }}</span>
+                        </div>
                     </div>
                     <p class="room-subtitle">
                         {{ getRoomSubtitle(room) }}
@@ -134,9 +138,13 @@
                         <h3 class="room-name">
                             {{ getRoomDisplayName(room) }}
                         </h3>
-                        <span class="room-time" *ngIf="room.lastMessage">
-                            {{ formatTimestamp(room.lastMessage.timestamp) }}
-                        </span>
+                        <div class="room-meta">
+                            <span class="room-time" *ngIf="room.lastMessage">
+                                {{ formatTimestamp(room.lastMessage.timestamp) }}
+                            </span>
+                            <span class="unread-badge" *ngIf="room.unreadCount && room.unreadCount > 0">{{
+                                room.unreadCount }}</span>
+                        </div>
                     </div>
                     <p class="room-last-message" *ngIf="room.lastMessage">
                         {{ room.lastMessage.content }}
@@ -192,9 +200,13 @@
                             {{ getRoomDisplayName(room) }}
                             <span *ngIf="!room.isPublic && room.type === 'group'" class="private-badge">🔒</span>
                         </h3>
-                        <span class="room-time" *ngIf="room.lastMessage">
-                            {{ formatTimestamp(room.lastMessage.timestamp) }}
-                        </span>
+                        <div class="room-meta">
+                            <span class="room-time" *ngIf="room.lastMessage">
+                                {{ formatTimestamp(room.lastMessage.timestamp) }}
+                            </span>
+                            <span class="unread-badge" *ngIf="room.unreadCount && room.unreadCount > 0">{{
+                                room.unreadCount }}</span>
+                        </div>
                     </div>
                     <p class="room-subtitle">
                         {{ getRoomSubtitle(room) }}

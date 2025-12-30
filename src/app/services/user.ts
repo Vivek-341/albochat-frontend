@@ -29,4 +29,10 @@ export class UserService {
             params: { query }
         });
     }
+
+    getProfile(): Observable<any> {
+        return this.http.get<any>(`${this.apiUrl}/profile`, {
+            headers: this.getHeaders()
+        });
+    }
 }

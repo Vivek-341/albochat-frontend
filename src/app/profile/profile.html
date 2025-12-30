@@ -1,0 +1,48 @@
+<div class="profile-container">
+    <div class="profile-card">
+        <div class="profile-header">
+            <button class="btn-back" (click)="onBack()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+            </button>
+            <h2>My Profile</h2>
+        </div>
+
+        <div *ngIf="isLoading" class="loading-state">
+            <div class="spinner"></div>
+            <p>Loading profile...</p>
+        </div>
+
+        <div *ngIf="!isLoading && error" class="error-state">
+            <p>{{ error }}</p>
+        </div>
+
+        <div *ngIf="!isLoading && user" class="profile-content">
+            <div class="avatar-section">
+                <div class="avatar-large">{{ user.username.charAt(0).toUpperCase() }}</div>
+            </div>
+
+            <div class="info-group">
+                <label>Username</label>
+                <div class="info-value">{{ user.username }}</div>
+            </div>
+
+            <div class="info-group">
+                <label>Email</label>
+                <div class="info-value">{{ user.email }}</div>
+            </div>
+
+            <div class="info-group">
+                <label>Member Since</label>
+                <div class="info-value">{{ getFormattedDate(user.createdAt) }}</div>
+            </div>
+
+            <div class="actions">
+                <button class="btn-primary" (click)="onUpdate()">Update Profile</button>
+            </div>
+        </div>
+    </div>
+</div>

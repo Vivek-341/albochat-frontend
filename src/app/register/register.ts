@@ -51,11 +51,11 @@ export class Register {
     this.authService.register(this.registerData).subscribe({
       next: (response) => {
         console.log('Registration successful:', response);
-        this.successMessage = 'Registration successful! Redirecting to login...';
+        this.successMessage = 'Registration successful! Redirecting to verification...';
         this.isLoading = false;
         setTimeout(() => {
-          this.router.navigate(['/login']);
-        }, 2000);
+          this.router.navigate(['/verify-otp'], { queryParams: { email: this.registerData.email } });
+        }, 1500);
       },
       error: (error) => {
         console.error('Registration error:', error);
